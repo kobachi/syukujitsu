@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日本の祝日カレンダー</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>日本の祝日カレンダー</h1>
+  <p>
+    最終更新日:
+    {% if last_modified %}
+    <time datetime="{{ last_modified.isoformat() }}">{{ last_modified.year }}年{{ last_modified.month }}月{{ last_modified.day }}日</time>
+    {% else %}
+    不明
+    {% endif %}
+  </p>
+  <p><a href="{{ ics_name }}">カレンダーデータ（{{ ics_name }}）</a></p>
+  <nav aria-label="年">
+    {% for y in years %}
+    <a href="#y{{ y.year }}">{{ y.year }}年</a>
+    {% endfor %}
+  </nav>
+</header>
+
+<main>
+  {% for y in years %}
+  <section class="year" id="y{{ y.year }}">
+    <h2>{{ y.year }}年</h2>
+    <div class="months">
+      {% for m in y.months %}
+      <section class="month">
+        <table>
+          <caption>{{ m.month }}月</caption>
+          <thead>
+            <tr>
+              {% for w in "日月火水木金土" %}
+              <th scope="col"{% if loop.first %} class="sunday"{% endif %}>{{ w }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for week in m.weeks %}
+            <tr>
+              {% for c in week %}
+              {% if not c %}
+              <td></td>
+              {% elif c.holiday %}
+              <td class="holiday" title="{{ c.holiday }}"><time datetime="{{ c.iso }}">{{ c.day }}</time></td>
+              {% else %}
+              <td{% if c.sunday %} class="sunday"{% endif %}><time datetime="{{ c.iso }}">{{ c.day }}</time></td>
+              {% endif %}
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% if m.holidays %}
+        <ul>
+          {% for h in m.holidays %}
+          <li><span>{{ h.day }}日</span> {{ h.holiday }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</main>
+
+<footer>
+  <p>出典: <a href="https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html">内閣府「国民の祝日」について</a>のデータを加工して作成</p>
+</footer>
+</body>
+</html>

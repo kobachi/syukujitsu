@@ -1,0 +1,64 @@
+name: 祝日カレンダーの更新
+
+on:
+  schedule:
+    - cron: "17 21 * * *" # UTC。日本時間の毎日 6:17
+  workflow_dispatch: # 手動実行
+  push:
+    branches: [main]
+    paths: ["*.py", "templates/**", "requirements.txt", ".github/workflows/update.yml"]
+
+permissions:
+  contents: write # 結果のコミット
+  pages: write # Pages への公開
+  id-token: write # Pages への公開
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+
+      # 失敗しても result.txt をコミットするため、ここでは止めずに最後で失敗にする
+      - name: 祝日データを更新
+        id: ics
+        continue-on-error: true
+        run: python syukujitsu2ics.py
+
+      - name: 実行結果をコミット
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add result.txt
+          if [ -f syukujitsu.ics ]; then git add syukujitsu.ics; fi
+          git commit -m "$(sed -n 's/^結果: //p' result.txt)"
+          git push
+
+      - name: ページを作成
+        run: python build_site.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+      - name: Pages に公開
+        id: deploy
+        uses: actions/deploy-pages@v5
+
+      - name: 祝日データの更新に失敗していたら知らせる
+        if: steps.ics.outcome == 'failure'
+        run: |
+          cat result.txt
+          exit 1

@@ -1,0 +1,2 @@
+# iCalendar の改行は CRLF と決まっているため、Git に変換させない
+*.ics -text
